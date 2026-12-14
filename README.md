@@ -27,7 +27,7 @@ Zie in Home Assistant **wanneer, waar, hoe laat en wie** er speelt in de **PDC P
 | `sensor.pl_darts_wk_next_match` | Begintijd van de volgende WK-partij |
 | `sensor.pl_darts_wk_last_result` | Laatst gespeelde WK-partij met uitslag (in sets) |
 
-Het WK-schema komt van Wikipedia. De begintijd van elke sessie is exact; voor de partijen daarna in dezelfde sessie wordt de tijd geschat.
+Het WK-schema komt van Wikipedia. De begintijd van elke sessie is exact; voor de partijen daarna in dezelfde sessie wordt de tijd geschat. Staat het artikel van een nieuwe editie nog als concept (Draft) op Wikipedia, dan wordt dat concept gebruikt.
 
 Tussen seizoenen (zoals nu) staan de 17 speelavonden van het nieuwe seizoen al in de agenda, samen met alle avonden en uitslagen van vorig seizoen. De stand toont dan de eindstand van vorig jaar.
 

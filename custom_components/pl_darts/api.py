@@ -120,6 +120,15 @@ class WikipediaApi:
         return parse_wikitext(text, year) if text else []
 
     async def wk_matches(self, year: int) -> list[Match]:
-        """WK met de finale in dit jaar (dus december ervoor + januari)."""
-        text = await self._raw(WIKI_TITLE_WK.format(year=year))
+        """WK met de finale in dit jaar (dus december ervoor + januari).
+
+        Een nieuw WK-artikel staat vaak lang als concept ("Draft:") op
+        Wikipedia. Bestaat het gewone artikel nog niet, dan wordt het
+        concept gebruikt; zodra het artikel verhuist, pakt dit vanzelf het
+        gewone artikel weer.
+        """
+        title = WIKI_TITLE_WK.format(year=year)
+        text = await self._raw(title)
+        if text is None:
+            text = await self._raw(f"Draft:{title}")
         return parse_wk_schedule(text, year) if text else []
