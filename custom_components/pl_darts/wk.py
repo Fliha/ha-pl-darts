@@ -178,6 +178,15 @@ def build_sessions(season: int, matches: list[Match]) -> list[Session]:
     return sorted(sessions.values(), key=lambda s: s.start)
 
 
+def recent_sessions(sessions: list[Session], count: int = 2) -> list[Session]:
+    """De laatste sessies waarin al gespeeld is, nieuwste eerst."""
+    played = [
+        s for s in sessions
+        if any(m.status in ("finished", "inprogress") for m in s.matches)
+    ]
+    return list(reversed(played[-count:]))
+
+
 def wk_target_season(today: date) -> int:
     """Lopende editie: tot half januari de huidige, daarna de volgende."""
     if today.month == 1 and today.day <= 15:

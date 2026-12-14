@@ -158,7 +158,7 @@ def test_wikipedia_draw_known_but_not_played():
 
 
 # --- WK -------------------------------------------------------------------
-from pl_darts.wk import build_sessions, parse_wk_schedule, still_in, wk_period, wk_target_season
+from pl_darts.wk import build_sessions, recent_sessions, parse_wk_schedule, still_in, wk_period, wk_target_season
 
 WK_2026 = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2026.txt").read_text()
 
@@ -236,3 +236,18 @@ def test_wk_2027_opmaak():
     assert len(sessions) == 2
     assert sessions[1].rounds == [ms[4].round_nl]
     assert [m.home for m in sessions[1].matches] == ["Kim Huybrechts", "Rob Cross", "Ross Smith", "Michael Smith"]
+
+
+def test_wk_recent_sessions_newest_first():
+    ms = parse_wk_schedule(WK_2026, 2026)
+    sessions = build_sessions(2026, ms)
+    recent = recent_sessions(sessions)
+    assert [s.start.isoformat() for s in recent] == [
+        "2026-01-03T20:00:00+00:00",
+        "2026-01-02T19:30:00+00:00",
+    ]
+    assert recent[0].matches[0].title == "Luke Littler 7–1 Gian van Veen"
+    # nog niets gespeeld: lege lijst
+    for m in ms:
+        m.status = "notstarted"
+    assert recent_sessions(build_sessions(2026, ms)) == []

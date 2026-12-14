@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 from .coordinator import DartsConfigEntry, DartsCoordinator, DartsData
 from .entity import DartsEntity
+from .wk import recent_sessions
 
 
 def _next_night_value(d: DartsData):
@@ -150,6 +151,45 @@ def _wk_next_session_attrs(d: DartsData) -> dict[str, Any]:
     }
 
 
+def _wk_last_result_attrs(d: DartsData) -> dict[str, Any]:
+    """Laatste uitslag, plus alle uitslagen van de laatste twee sessies."""
+    wk = d.wk
+    if wk is None:
+        return {}
+    attrs = _match_attrs(wk.last_match())
+    sessions = recent_sessions(wk.sessions) or recent_sessions(wk.previous_sessions)
+    attrs["uitslagen"] = [
+        {
+            "sessie": s.name,
+            "start": s.start.isoformat(),
+            "rondes": s.rounds,
+            "partijen": [m.as_dict() for m in s.matches],
+        }
+        for s in sessions
+    ]
+    return attrs
+
+
+def _pl_last_result_attrs(d: DartsData) -> dict[str, Any]:
+    """Laatste uitslag, plus alle partijen van die speelavond."""
+    m = d.last_match()
+    attrs = _match_attrs(m)
+    night = m.night if m else None
+    attrs["uitslagen"] = (
+        [
+            {
+                "avond": night.title,
+                "stad": night.city,
+                "start": night.start.isoformat(),
+                "partijen": [x.as_dict() for x in night.matches],
+            }
+        ]
+        if night
+        else []
+    )
+    return attrs
+
+
 @dataclass(frozen=True, kw_only=True)
 class DartsSensorDescription(SensorEntityDescription):
     value_fn: Callable[[DartsData], Any]
@@ -182,7 +222,7 @@ SENSORS: tuple[DartsSensorDescription, ...] = (
         key="last_result",
         icon="mdi:scoreboard",
         value_fn=_last_value,
-        attrs_fn=lambda d: _match_attrs(d.last_match()),
+        attrs_fn=_pl_last_result_attrs,
     ),
     DartsSensorDescription(
         key="standings",
@@ -218,7 +258,7 @@ SENSORS: tuple[DartsSensorDescription, ...] = (
         icon="mdi:scoreboard",
         device="wk",
         value_fn=lambda d: (m.title if d.wk and (m := d.wk.last_match()) else None),
-        attrs_fn=lambda d: _match_attrs(d.wk.last_match()) if d.wk else {},
+        attrs_fn=_wk_last_result_attrs,
     ),
 )
 

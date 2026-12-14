@@ -32,7 +32,7 @@ WIKI_URL = "https://en.wikipedia.org/w/index.php"
 WIKI_TITLE = "{year}_Premier_League_Darts"
 WIKI_TITLE_WK = "{year}_PDC_World_Darts_Championship"
 SCAN_INTERVAL_WK_ACTIVE = timedelta(minutes=5)
-WIKI_USER_AGENT = "ha-pl-darts/0.3.2 (https://github.com/Fliha/ha-pl-darts)"
+WIKI_USER_AGENT = "ha-pl-darts/0.3.3 (https://github.com/Fliha/ha-pl-darts)"
 SOFASCORE_RETRY = timedelta(hours=6)  # na een blokkade even met rust laten
 SCAN_INTERVAL_WIKI_MIN = timedelta(minutes=5)
 
