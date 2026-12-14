@@ -26,8 +26,12 @@ WK_DATES: dict[int, tuple[str, str]] = {
 
 _DAY = re.compile(r"title=\s*(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]+)")
 _SESSION = re.compile(r"(Afternoon|Evening|Morning)\s+session\s*\((\d{1,2}):(\d{2})", re.I)
-_ROW = re.compile(r"^\|\s*(\d{1,3})\s*\|\|(.*)$")
-_ROUND = re.compile(r"^(?:rowspan\s*=\s*\d+\s*\|)?\s*(\d|QF|SF|F)\s*$", re.I)
+# Wedstrijdnummer, mag vet zijn: "| '''01''' || ..."
+_ROW = re.compile(r"^\|\s*'*\s*(\d{1,3})\s*'*\s*\|\|(.*)$")
+# Rondecel, eventueel met rowspan (met of zonder aanhalingstekens): 'rowspan="4" | 1'
+_ROUND = re.compile(r"^(?:rowspan\s*=\s*\"?\d+\"?\s*\|)?\s*(\d|QF|SF|F)\s*$", re.I)
+# Celopmaak vóór de inhoud: 'style="text-align:center;" | ...'
+_CELL_ATTR = re.compile(r"^\s*(?:[a-z-]+\s*=\s*(?:\"[^\"]*\"|\S+)\s*)+\|(?!\|)", re.I)
 _DART_SCORE = re.compile(r"\{\{\s*dart score\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\}\}", re.I)
 _PLAIN_SCORE = re.compile(r"^'*\s*(\d+)\s*'*\s*[–-]\s*'*\s*(\d+)")
 
@@ -69,7 +73,8 @@ def _year_for(month: int, season: int) -> int:
 
 def _clean_name(cell: str) -> str:
     """Naam uit een cel als "'''[[Ryan Searle (darts player)|Ryan Searle]]''' 91.32"."""
-    text = cell.replace("'''", "").replace("''", "")
+    text = _CELL_ATTR.sub("", cell)
+    text = text.replace("'''", "").replace("''", "")
     text = re.sub(r"\{\{[^{}]*\}\}", "", text)  # vlaggen e.d.
     text = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", text)
     text = re.sub(r"<[^>]+>", "", text)
