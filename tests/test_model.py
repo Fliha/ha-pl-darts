@@ -214,3 +214,25 @@ def test_wk_unknown_players_skipped_and_unplayed():
     assert len(ms) == 1
     assert ms[0].status == "notstarted" and ms[0].winner is None
     assert ms[0].start == datetime(2026, 12, 11, 19, 0, tzinfo=timezone.utc)
+
+
+WK_2027 = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2027.txt").read_text()
+
+
+def test_wk_2027_opmaak():
+    """Vette wedstrijdnummers, rowspan met aanhalingstekens en lege TBD-cellen met opmaak."""
+    ms = parse_wk_schedule(WK_2027, 2027)
+    assert [m.id - 3_000_000 - 2027 * 1000 for m in ms] == [1, 2, 3, 4, 21, 22, 23, 24]
+    first = ms[0]
+    assert (first.home, first.away, first.home_score, first.away_score) == ("Joe Cullen", "Tommy Morris", 3, 1)
+    assert first.status == "finished" and first.winner == "Joe Cullen"
+    assert first.round_name == "Round 1"
+    assert first.start == datetime(2026, 12, 11, 19, 0, tzinfo=timezone.utc)
+    assert ms[1].home == "Max Hopp" and ms[1].away == "Greg Ritchie"
+    upcoming = ms[4]
+    assert upcoming.status == "notstarted" and upcoming.home == "Kim Huybrechts"
+    assert upcoming.session_name == "Avondsessie"
+    sessions = build_sessions(2027, ms)
+    assert len(sessions) == 2
+    assert sessions[1].rounds == [ms[4].round_nl]
+    assert [m.home for m in sessions[1].matches] == ["Kim Huybrechts", "Rob Cross", "Ross Smith", "Michael Smith"]
