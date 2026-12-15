@@ -81,4 +81,6 @@ pytest tests
 
 De tests draaien zonder Home Assistant.
 
+Gemaakt door Fliha, met hulp van Claude (AI). / *Made by Fliha, with help from Claude (AI).*
+
 *Niet verbonden aan de PDC, SofaScore of Wikipedia. / Not affiliated with the PDC, SofaScore or Wikipedia.*
