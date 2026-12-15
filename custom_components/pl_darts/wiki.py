@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from .const import NIGHT_START, NIGHT_TZ
-from .model import Match
+from .model import Match, parse_avg
 
 _TZ = ZoneInfo(NIGHT_TZ)
 _SECTION = re.compile(r"^(={2,4})\s*(.+?)\s*\1\s*$", re.MULTILINE)
@@ -18,6 +18,7 @@ _NIGHT_HDR = re.compile(r"(\d{1,2})\s+([A-Za-z]+)\s*[–-]\s*Night\s+(\d+)", re.
 _PLAYOFF_HDR = re.compile(r"(\d{1,2})\s+([A-Za-z]+)\s*[–-]\s*Play-?offs", re.IGNORECASE)
 _PARAM = re.compile(r"^\|[ \t]*RD(\d)-(team|score)(\d+)[ \t]*=[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _FLAG = re.compile(r"\{\{\s*PDCFlag\s*\|\s*([^|}]+)")
+_AVG = re.compile(r"\|\s*avg\s*=\s*([\d.,]+)")
 _SCORE = re.compile(r"^'*\s*(\d+)")
 _PLAYOFF_SCORED = re.compile(
     r"PDCFlag\s*\|\s*([^|}]+)[^\n]*?\|\|[^\n]*?(\d+)'*\s*[–-]\s*'*(\d+)[^\n]*?\|\|[^\n]*?PDCFlag\s*\|\s*([^|}]+)"
@@ -85,6 +86,7 @@ def _make(season, night, idx, start, rnd, home, away, hs, as_, walk_home, walk_a
 
 def _parse_night(body: str, season: int, night: int, day: date) -> list[Match]:
     teams: dict[tuple[int, int], str] = {}
+    avgs: dict[tuple[int, int], float | None] = {}
     scores: dict[tuple[int, int], str] = {}
     for rd, kind, pos, value in _PARAM.findall(body):
         key = (int(rd), int(pos))
@@ -92,6 +94,8 @@ def _parse_night(body: str, season: int, night: int, day: date) -> list[Match]:
             flag = _FLAG.search(value)
             if flag and flag.group(1).strip():
                 teams[key] = flag.group(1).strip()
+                avg = _AVG.search(value)
+                avgs[key] = parse_avg(avg.group(1)) if avg else None
         else:
             scores[key] = value
 
@@ -107,10 +111,11 @@ def _parse_night(body: str, season: int, night: int, day: date) -> list[Match]:
             walk_home = wh or wd_a
             walk_away = wa or wd_h
             start = base + timedelta(minutes=_OFFSETS[(rnd, k)])
-            matches.append(
-                _make(season, night, rd * 10 + k, start, rnd, teams[a], teams[b],
-                      hs, as_, walk_home, walk_away, 11)
-            )
+            match = _make(season, night, rd * 10 + k, start, rnd, teams[a], teams[b],
+                          hs, as_, walk_home, walk_away, 11)
+            if match.status == "finished" and not match.walkover:
+                match.home_avg, match.away_avg = avgs.get(a), avgs.get(b)
+            matches.append(match)
     return matches
 
 
@@ -131,10 +136,13 @@ def _parse_playoffs(body: str, season: int, day: date) -> list[Match]:
             continue
         bol = 19 if rnd == "Semifinals" else 21
         start = base + timedelta(minutes=50 * n)
-        matches.append(
-            _make(season, 17, 90 + n, start, rnd, home, away,
-                  int(hs) if hs else None, int(as_) if as_ else None, False, False, bol)
-        )
+        match = _make(season, 17, 90 + n, start, rnd, home, away,
+                      int(hs) if hs else None, int(as_) if as_ else None, False, False, bol)
+        if match.status == "finished":
+            found = [parse_avg(x) for x in _AVG.findall(line)]
+            if len(found) >= 2:
+                match.home_avg, match.away_avg = found[0], found[1]
+        matches.append(match)
         n += 1
     return matches
 

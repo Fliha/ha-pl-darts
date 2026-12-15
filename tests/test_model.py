@@ -251,3 +251,72 @@ def test_wk_recent_sessions_newest_first():
     for m in ms:
         m.status = "notstarted"
     assert recent_sessions(build_sessions(2026, ms)) == []
+
+
+# --- Gemiddelden, lopende partij en meldingen --------------------------------
+from datetime import timedelta
+
+from pl_darts.events import EVENT_RESULT, EVENT_START, ResultTracker, current_match
+
+
+def test_averages_wk_and_pl():
+    wk = parse_wk_schedule(WK_2026, 2026)
+    first = wk[0]
+    assert (first.home_avg, first.away_avg) == (86.24, 89.73)
+    final = wk[-1]
+    assert (final.home_avg, final.away_avg) == (106.02, 99.94)
+    walkover = [m for m in wk if m.walkover][0]
+    assert walkover.home_avg is None and walkover.away_avg is None
+    pl = parse_wikitext(WIKI_2026, 2026)
+    pl_final = [m for m in pl if m.night_number == 17 and m.round_name == "Final"][0]
+    assert (pl_final.home_avg, pl_final.away_avg) == (111.67, 105.6)
+    assert pl_final.as_dict()["gemiddelde_1"] == 111.67
+    assert first.as_dict()["competitie"] == "WK"
+
+
+def _jan1_sessions():
+    ms = parse_wk_schedule(WK_2026, 2026)
+    for m in ms:  # 1 januari nog niet gespeeld maken
+        if m.start.date().isoformat() == "2026-01-01":
+            m.status, m.winner, m.home_score, m.away_score = "notstarted", None, None, None
+    return ms, build_sessions(2026, ms)
+
+
+def test_current_match_follows_the_session():
+    ms, sessions = _jan1_sessions()
+    afternoon = datetime(2026, 1, 1, 12, 30, tzinfo=timezone.utc)
+    assert current_match(sessions, afternoon - timedelta(minutes=5)) is None
+    m = current_match(sessions, afternoon + timedelta(minutes=10))
+    assert (m.home, m.away) == ("Ryan Searle", "Jonny Clayton")
+    # eerste partij klaar -> de tweede is bezig
+    m.status, m.winner = "finished", "Ryan Searle"
+    m2 = current_match(sessions, afternoon + timedelta(minutes=70))
+    assert m2.home == "Gary Anderson"
+    # lang na de sessie: niets meer bezig, ook al ontbreekt de uitslag
+    assert current_match(sessions, afternoon + timedelta(hours=5)) is None
+
+
+def test_tracker_reports_only_new_things():
+    ms, sessions = _jan1_sessions()
+    tracker = ResultTracker()
+    assert tracker.update(ms, [None]) == []  # eerste keer: niets melden
+    afternoon = datetime(2026, 1, 1, 12, 40, tzinfo=timezone.utc)
+    live = current_match(sessions, afternoon)
+    events = tracker.update(ms, [live])
+    assert events == [(EVENT_START, live)]
+    assert tracker.update(ms, [live]) == []  # niet dubbel
+    live.status, live.winner, live.home_score, live.away_score = "finished", "Ryan Searle", 5, 2
+    events = tracker.update(ms, [current_match(sessions, afternoon)])
+    kinds = [(k, m.home) for k, m in events]
+    assert (EVENT_RESULT, "Ryan Searle") in kinds
+    assert (EVENT_START, "Gary Anderson") in kinds
+
+
+def test_averages_2027_layout():
+    text = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2027_snippet.txt").read_text()
+    ms = parse_wk_schedule(text, 2027)
+    assert [(m.home, m.away, m.home_avg, m.away_avg) for m in ms] == [
+        ("Joe Cullen", "Tommy Morris", 96.96, 91.54),
+        ("Max Hopp", "Greg Ritchie", 97.73, 93.94),
+        ("Luke Littler", "Christian Kist", 102.10, 91.75),
+    ]

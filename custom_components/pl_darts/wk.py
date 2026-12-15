@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .model import Match
+from .model import Match, parse_avg
 
 _TZ = ZoneInfo("Europe/London")
 WK_VENUE = "Alexandra Palace"
@@ -83,6 +83,15 @@ def _clean_name(cell: str) -> str:
     if not text or text.lower() in {"tbd", "tba", "v", "vs", "?"}:
         return ""
     return text
+
+
+def _cell_avg(cell: str) -> float | None:
+    """Gemiddelde dat achter de spelersnaam staat (bijv. "Luke Littler 101.54")."""
+    text = _CELL_ATTR.sub("", cell)
+    text = re.sub(r"\{\{[^{}]*\}\}", "", text)
+    text = re.sub(r"\[\[[^\]]*\]\]", "", text).replace("'", "").strip()
+    m = re.search(r"(\d{2,3}(?:\.\d{1,2})?)\s*$", text)
+    return parse_avg(m.group(1)) if m else None
 
 
 def parse_wk_schedule(text: str, season: int) -> list[Match]:
@@ -160,6 +169,8 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
         match.estimated_time = slot > 0
         match.walkover = walkover
         match.competition = "wk"
+        if status == "finished" and not walkover:
+            match.home_avg, match.away_avg = _cell_avg(cells[0]), _cell_avg(cells[2])
         match.session_start = session_start
         match.session_name = session_name
         matches.append(match)

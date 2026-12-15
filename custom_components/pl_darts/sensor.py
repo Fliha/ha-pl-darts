@@ -143,10 +143,12 @@ def _wk_next_session_attrs(d: DartsData) -> dict[str, Any]:
     s = wk.next_session(dt_util.utcnow())
     if not s:
         return {"programma_bekend": False, "tijd_geschat": True}
+    bezig = wk.current_match()
     return {
         "programma_bekend": True,
         "sessie": s.name,
         "rondes": s.rounds,
+        "bezig": bezig.title if bezig and bezig in s.matches else None,
         "partijen": [m.as_dict() for m in s.matches],
     }
 
@@ -252,6 +254,13 @@ SENSORS: tuple[DartsSensorDescription, ...] = (
         device="wk",
         value_fn=lambda d: (m.start if d.wk and (m := d.wk.next_match(dt_util.utcnow())) else None),
         attrs_fn=lambda d: _match_attrs(d.wk.next_match(dt_util.utcnow())) if d.wk else {},
+    ),
+    DartsSensorDescription(
+        key="wk_live_match",
+        icon="mdi:television-play",
+        device="wk",
+        value_fn=lambda d: (m.title if d.wk and (m := d.wk.current_match()) else "Geen"),
+        attrs_fn=lambda d: _match_attrs(d.wk.current_match()) if d.wk else {},
     ),
     DartsSensorDescription(
         key="wk_last_result",

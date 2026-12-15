@@ -1,0 +1,177 @@
+blueprint:
+  name: PDC Darts – melding voor favoriete spelers
+  author: Fliha
+  description: >-
+    Stuurt een melding als je favoriete spelers een partij winnen of verliezen,
+    en desgewenst ook als hun partij begint. Werkt met de integratie
+    [PDC Darts](https://github.com/Fliha/ha-pl-darts) (Premier League en WK).
+
+
+    Laat de spelerslijst leeg om over álle partijen een melding te krijgen.
+    In het bericht kun je `{{ titel }}`, `{{ speler_1 }}`, `{{ speler_2 }}`,
+    `{{ stand }}`, `{{ winnaar }}`, `{{ ronde }}`, `{{ competitie }}` en
+    `{{ gemiddelden }}` gebruiken.
+
+
+    *Sends a notification when your favourite players win or lose a match
+    (and optionally when their match starts), for the PDC Premier League and
+    the PDC World Championship.*
+  domain: automation
+  homeassistant:
+    min_version: "2025.1.0"
+  source_url: https://github.com/Fliha/ha-pl-darts/blob/main/blueprints/automation/fliha/pdc_darts_melding.yaml
+  input:
+    wat_sectie:
+      name: Wat en wie
+      icon: mdi:bullseye-arrow
+      input:
+        event_entity:
+          name: Uitslag-entiteit
+          description: De gebeurtenis-entiteit van PDC Darts (standaard event.pl_darts_uitslag).
+          default: event.pl_darts_uitslag
+          selector:
+            entity:
+              filter:
+                - domain: event
+                  integration: pl_darts
+        spelers:
+          name: Favoriete spelers
+          description: >-
+            Eén naam per regel. Een deel van de naam is genoeg ("Van Gerwen",
+            "Littler"); hoofdletters maken niet uit. Leeg = alle partijen.
+          default: []
+          selector:
+            text:
+              multiple: true
+        competitie:
+          name: Competitie
+          default: beide
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: Premier League en WK
+                  value: beide
+                - label: Alleen Premier League
+                  value: Premier League
+                - label: Alleen WK
+                  value: WK
+        soorten:
+          name: Melden bij
+          default:
+            - uitslag
+          selector:
+            select:
+              multiple: true
+              options:
+                - label: Uitslag
+                  value: uitslag
+                - label: Partij begint
+                  value: partij_begint
+    melding_sectie:
+      name: Melding
+      icon: mdi:bell-ring
+      input:
+        melding_naar:
+          name: Melding naar
+          description: Eén of meer notify-entiteiten (bijv. je telefoon). Leeg = geen melding.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: notify
+        bericht_uitslag:
+          name: Bericht bij een uitslag
+          default: "{{ winnaar }} wint! {{ titel }}{{ gemiddelden }} · {{ competitie }}, {{ ronde }}"
+          selector:
+            text:
+              multiline: true
+        bericht_begin:
+          name: Bericht als een partij begint
+          default: "Nu bezig: {{ speler_1 }} – {{ speler_2 }} · {{ competitie }}, {{ ronde }}"
+          selector:
+            text:
+              multiline: true
+    extra_sectie:
+      name: Extra acties
+      icon: mdi:play-box-multiple
+      collapsed: true
+      input:
+        extra_acties:
+          name: Extra acties
+          description: >-
+            Bijv. een gesproken melding of een lamp laten knipperen. De
+            variabelen hierboven zijn ook hier te gebruiken.
+          default: []
+          selector:
+            action:
+
+mode: queued
+max: 20
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input event_entity
+    not_from:
+      - unavailable
+    not_to:
+      - unavailable
+      - unknown
+
+variables:
+  spelers: !input spelers
+  competitie_filter: !input competitie
+  soorten: !input soorten
+  melding_naar: !input melding_naar
+  a: "{{ trigger.to_state.attributes }}"
+  soort: "{{ a.event_type | default('') }}"
+  speler_1: "{{ a.speler_1 | default('') }}"
+  speler_2: "{{ a.speler_2 | default('') }}"
+  stand: "{{ a.stand | default('') }}"
+  winnaar: "{{ a.winnaar | default('') }}"
+  ronde: "{{ a.ronde | default('') }}"
+  competitie: "{{ a.competitie | default('') }}"
+  titel: "{{ a.titel | default(speler_1 ~ ' – ' ~ speler_2) }}"
+  gemiddelden: >-
+    {{ ' (gem. %.1f – %.1f)' | format(a.gemiddelde_1, a.gemiddelde_2)
+       if a.gemiddelde_1 and a.gemiddelde_2 else '' }}
+  past: >-
+    {% set namen = (spelers if spelers is list else [spelers])
+       | map('lower') | map('trim') | reject('eq', '') | list %}
+    {% set s1, s2 = speler_1 | lower, speler_2 | lower %}
+    {{ soort in soorten
+       and (competitie_filter == 'beide' or competitie == competitie_filter)
+       and (namen | count == 0
+            or namen | select('in', s1) | list | count > 0
+            or namen | select('in', s2) | list | count > 0) }}
+
+conditions:
+  - condition: template
+    value_template: "{{ past }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ melding_naar | count > 0 }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ soort == 'uitslag' }}"
+        then:
+          - action: notify.send_message
+            target:
+              entity_id: !input melding_naar
+            data:
+              title: "🎯 Darts"
+              message: !input bericht_uitslag
+        else:
+          - action: notify.send_message
+            target:
+              entity_id: !input melding_naar
+            data:
+              title: "🎯 Darts"
+              message: !input bericht_begin
+  - choose: []
+    default: !input extra_acties

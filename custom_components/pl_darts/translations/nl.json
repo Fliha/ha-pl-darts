@@ -46,6 +46,22 @@
       },
       "wk_last_result": {
         "name": "Laatste uitslag"
+      },
+      "wk_live_match": {
+        "name": "Live partij"
+      }
+    },
+    "event": {
+      "uitslag": {
+        "name": "Nieuwe uitslag",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "uitslag": "Uitslag",
+              "partij_begint": "Partij begint"
+            }
+          }
+        }
       }
     }
   }

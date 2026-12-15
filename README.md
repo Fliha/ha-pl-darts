@@ -2,7 +2,11 @@
 
 # 🎯 PDC Darts voor Home Assistant
 
-Zie in Home Assistant **wanneer, waar, hoe laat en wie** er speelt in de **PDC Premier League Darts** en op het **WK darten** in Alexandra Palace, met uitslagen en de ranglijst.
+Volg de **PDC Premier League Darts** en het **WK darten** (Alexandra Palace) in Home Assistant: wie speelt wanneer, waar en hoe laat, uitslagen met 3-darts-gemiddelden, de ranglijst, en een melding als jouw favoriete spelers spelen.
+
+*[English below](#-english)*
+
+[![Openen in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fliha&repository=ha-pl-darts&category=integration)
 
 ## Wat je krijgt
 
@@ -10,11 +14,11 @@ Zie in Home Assistant **wanneer, waar, hoe laat en wie** er speelt in de **PDC P
 
 | Entiteit | Wat het laat zien |
 |---|---|
-| `calendar.pl_darts_calendar` | Elke speelavond (stad + zaal) én elke partij als afspraak |
+| `calendar.pl_darts_calendar` | Elke speelavond (stad + zaal) én elke partij als afspraak, met uitslag en gemiddelden |
 | `sensor.pl_darts_next_night` | Begintijd van de volgende avond, met stad, zaal en de indeling |
-| `sensor.pl_darts_next_match` | Begintijd van de volgende partij, met beide spelers |
-| `sensor.pl_darts_live_match` | Partij die nu bezig is, met tussenstand (anders `Geen`) |
-| `sensor.pl_darts_last_result` | Laatst gespeelde partij met uitslag |
+| `sensor.pl_darts_next_match` | Begintijd van de volgende partij |
+| `sensor.pl_darts_live_match` | Partij die nu bezig is (anders `Geen`) |
+| `sensor.pl_darts_last_result` | Laatste uitslag; alle partijen van die avond staan in het attribuut `uitslagen` |
 | `sensor.pl_darts_standings` | Koploper; de hele ranglijst staat in het attribuut `stand` |
 
 ### WK darten (apparaat "WK Darts")
@@ -22,34 +26,52 @@ Zie in Home Assistant **wanneer, waar, hoe laat en wie** er speelt in de **PDC P
 | Entiteit | Wat het laat zien |
 |---|---|
 | `calendar.pl_darts_wk_calendar` | Elke sessie (middag/avond) met de partijen, en elke partij apart |
-| `sensor.pl_darts_wk_status` | Bijv. *Begint 11 december*, *Bezig: Ronde 3* of *Wereldkampioen: …*; met wie er nog in zit |
-| `sensor.pl_darts_wk_next_session` | Begintijd van de volgende sessie, met rondes en partijen |
+| `sensor.pl_darts_wk_status` | Bijv. *Begint 11 december*, *Bezig: Ronde 3* of *Wereldkampioen: …*, met wie er nog in zit |
+| `sensor.pl_darts_wk_next_session` | Volgende (of lopende) sessie, met rondes en partijen |
 | `sensor.pl_darts_wk_next_match` | Begintijd van de volgende WK-partij |
-| `sensor.pl_darts_wk_last_result` | Laatst gespeelde WK-partij met uitslag (in sets) |
+| `sensor.pl_darts_wk_live_match` | WK-partij die nu waarschijnlijk bezig is |
+| `sensor.pl_darts_wk_last_result` | Laatste uitslag; de uitslagen van de laatste twee sessies staan in `uitslagen` |
 
-Het WK-schema komt van Wikipedia. De begintijd van elke sessie is exact; voor de partijen daarna in dezelfde sessie wordt de tijd geschat. Staat het artikel van een nieuwe editie nog als concept (Draft) op Wikipedia, dan wordt dat concept gebruikt.
+### Meldingen (voor allebei)
 
-Tussen seizoenen (zoals nu) staan de 17 speelavonden van het nieuwe seizoen al in de agenda, samen met alle avonden en uitslagen van vorig seizoen. De stand toont dan de eindstand van vorig jaar.
+`event.pl_darts_uitslag` gaat af bij **elke nieuwe uitslag** (`uitslag`) en als een **partij begint** (`partij_begint`). In de attributen staan spelers, stand, winnaar, ronde, competitie en gemiddelden.
 
-## Installeren via HACS
+De makkelijkste manier om daar iets mee te doen is de blueprint **"PDC Darts – melding voor favoriete spelers"**: kies je spelers (bijv. *Van Gerwen*, *Littler*) en je telefoon, klaar.
 
-1. HACS → rechtsboven ⋮ → **Custom repositories**
-2. URL van deze repository, categorie **Integration** → Add
-3. Zoek **PDC Darts** → Download → herstart Home Assistant
-4. **Instellingen → Apparaten & diensten → Integratie toevoegen → PDC Darts**
+[![Blueprint importeren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FFliha%2Fha-pl-darts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffliha%2Fpdc_darts_melding.yaml)
 
-Er hoeft niets ingesteld te worden. Het eigen icoon verschijnt vanaf Home Assistant 2026.3.
+## Installeren
+
+1. Klik op **Openen in HACS** hierboven (of HACS → ⋮ → **Custom repositories** → deze URL, categorie **Integration**)
+2. **Download** → herstart Home Assistant
+3. [**Integratie toevoegen → PDC Darts**](https://my.home-assistant.io/redirect/config_flow_start/?domain=pl_darts). Er hoeft niets ingesteld te worden.
 
 ## Dashboard
 
-Plak [`examples/dashboard-kaart.yaml`](examples/dashboard-kaart.yaml) in een handmatige kaart. Alleen standaardkaarten, niets extra nodig. Een voorbeeld-melding vóór elke speelavond staat in [`examples/automatisering-melding.yaml`](examples/automatisering-melding.yaml).
+Plak [`examples/dashboard-kaart.yaml`](examples/dashboard-kaart.yaml) in een handmatige kaart. Alleen standaardkaarten, niets extra nodig. Je krijgt de volgende avond/sessie, de laatste uitslagen (winnaar vet, met gemiddelden), de stand en de agenda.
 
 ## Hoe het werkt (en wat je moet weten)
 
-- **Wedstrijden, tijden en uitslagen** komen bij voorkeur van de onofficiële API van SofaScore: die heeft exacte begintijden en live tussenstanden. SofaScore blokkeert echter vaak verzoeken die niet uit een browser komen. Dan schakelt de integratie automatisch over op **Wikipedia** (de seizoenspagina, CC BY-SA). Daar staan de indeling en uitslagen per avond; de begintijd per partij wordt dan geschat, en live tussenstanden zijn er niet. Na een blokkade wordt SofaScore pas na 6 uur opnieuw geprobeerd. In de attributen `bron` en `bron_fout` zie je welke bron er gebruikt wordt.
-- **Steden en zalen** staan in `const.py` (`SCHEDULES`), overgenomen van het officiële PDC-schema. Voor een nieuw seizoen voeg je daar één blok toe.
-- **De stand** wordt zelf berekend uit de uitslagen: winnaar 5 punten, verliezend finalist 3, verliezende halvefinalisten 2. Bij gelijke stand telt eerst het aantal gewonnen avonden, dan gewonnen partijen. Play-off-wedstrijden tellen niet mee.
-- **Begintijd** van een avond zonder bekende indeling is een schatting (19:00 Britse tijd = 20:00 bij ons). Zodra de partijen bekend zijn, gebruikt de agenda de echte tijden.
+- **Bronnen.** Premier League: bij voorkeur de onofficiële SofaScore-API (exacte tijden, live stand); die blokkeert vaak servers, en dan wordt automatisch **Wikipedia** gebruikt (CC BY-SA). Het WK komt altijd van Wikipedia. In de attributen `bron` en `bron_fout` zie je wat er gebruikt wordt.
+- **Tijden.** De begintijd van een avond/sessie is exact; voor latere partijen wordt de tijd geschat. Welke partij "bezig" is, wordt via Wikipedia afgeleid: de eerste partij zonder uitslag in een begonnen sessie.
+- **Vertraging.** Wikipedia wordt door vrijwilligers bijgewerkt; uitslagen verschijnen meestal binnen enkele minuten na een partij. Tijdens het WK wordt elke 5 minuten gekeken.
+- **Stand Premier League** wordt zelf berekend: winnaar 5, verliezend finalist 3, verliezende halvefinalisten 2 punten; bij gelijke stand gewonnen avonden, dan gewonnen partijen.
+- **Nieuw seizoen.** Steden en zalen staan in `const.py` (`SCHEDULES`); WK-data in `wk.py` (`WK_DATES`).
+- **Na een herstart** worden oude uitslagen niet opnieuw gemeld.
+
+---
+
+## 🇬🇧 English
+
+Follow the **PDC Premier League Darts** and the **PDC World Darts Championship** in Home Assistant: who plays when and where, results with three-dart averages, the league table, and notifications for your favourite players. The entities and their attributes use Dutch names (e.g. `uitslagen` = results, `stand` = table, `winnaar` = winner, `gemiddelde_1/2` = averages); the UI is translated to English.
+
+**Install:** add this repository to HACS as a custom repository (category *Integration*), download, restart, then add the **PDC Darts** integration. No configuration needed.
+
+**Notifications:** `event.pl_darts_uitslag` fires with event type `uitslag` (result) or `partij_begint` (match starts). Import the blueprint above and pick your favourite players.
+
+**Data sources:** SofaScore's unofficial API when reachable, otherwise Wikipedia (CC BY-SA). Times after the first match of a session are estimates; results appear when Wikipedia is updated, usually within minutes.
+
+---
 
 ## Ontwikkelen
 
@@ -57,8 +79,6 @@ Plak [`examples/dashboard-kaart.yaml`](examples/dashboard-kaart.yaml) in een han
 pytest tests
 ```
 
-De tests draaien zonder Home Assistant; ze controleren het inlezen van wedstrijden, de puntentelling en het koppelen aan het schema.
+De tests draaien zonder Home Assistant.
 
----
-
-*Niet verbonden aan de PDC of SofaScore.*
+*Niet verbonden aan de PDC, SofaScore of Wikipedia. / Not affiliated with the PDC, SofaScore or Wikipedia.*

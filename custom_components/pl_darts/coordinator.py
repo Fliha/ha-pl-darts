@@ -22,6 +22,7 @@ from .const import (
     SOFASCORE_RETRY,
 )
 from .model import Match, Night, build_nights, compute_standings, target_season
+from .events import ResultTracker, current_match
 from .wk import Session, build_sessions, still_in, wk_period, wk_target_season
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +45,7 @@ class DartsData:
     source: str | None = None
     source_error: str | None = None
     wk: "WkData | None" = None
+    new_events: list = field(default_factory=list)
 
     def next_night(self, now: datetime) -> Night | None:
         return next((n for n in self.nights if n.end > now), None)
@@ -54,8 +56,12 @@ class DartsData:
             None,
         )
 
-    def live_match(self) -> Match | None:
-        return next((m for m in self.matches if m.status == "inprogress"), None)
+    def live_match(self, now: datetime | None = None) -> Match | None:
+        live = next((m for m in self.matches if m.status == "inprogress"), None)
+        if live or self.source == "SofaScore":
+            return live
+        # Wikipedia heeft geen live-status: leid de lopende partij af uit de tijd.
+        return current_match(self.nights, now or dt_util.utcnow())
 
     def last_match(self) -> Match | None:
         done = [m for m in self.matches + self.previous_matches if m.status == "finished"]
@@ -87,6 +93,9 @@ class WkData:
     def last_match(self) -> Match | None:
         done = [m for m in self.matches + self.previous_matches if m.status == "finished"]
         return max(done, key=lambda m: (m.start, m.id)) if done else None
+
+    def current_match(self, now: datetime | None = None) -> Match | None:
+        return current_match(self.sessions, now or dt_util.utcnow())
 
     @staticmethod
     def champion(matches: list[Match]) -> str | None:
@@ -121,6 +130,7 @@ class DartsCoordinator(DataUpdateCoordinator[DartsData]):
         self._prev_cache: dict[str, tuple[int, list[Match]]] = {}
         self._warned: set[str] = set()
         self._wk_prev: tuple[int, list[Match]] | None = None
+        self.tracker = ResultTracker()
 
     async def _from_sofascore(self, season: int) -> tuple[list[Match], list[Match]]:
         seasons = await self.sofa.seasons()
@@ -248,6 +258,10 @@ class DartsCoordinator(DataUpdateCoordinator[DartsData]):
             source_error="; ".join(errors) or None,
             wk=await self._fetch_wk(),
         )
+        data.new_events = self.tracker.update(
+            data.matches + (data.wk.matches if data.wk else []),
+            [data.live_match(now), data.wk.current_match(now) if data.wk else None],
+        )
         interval = self._pick_interval(data, now)
         if source != SOURCE_SOFASCORE:
             interval = max(interval, SCAN_INTERVAL_WIKI_MIN)
@@ -260,7 +274,7 @@ class DartsCoordinator(DataUpdateCoordinator[DartsData]):
 
     @staticmethod
     def _pick_interval(data: DartsData, now: datetime) -> timedelta:
-        if data.live_match():
+        if data.live_match(now):
             return SCAN_INTERVAL_LIVE
         for night in data.nights:
             if night.start - timedelta(minutes=30) <= now <= night.end:

@@ -81,6 +81,8 @@ class Match:
     competition: str = "pl"
     session_start: datetime | None = None
     session_name: str = ""
+    home_avg: float | None = None
+    away_avg: float | None = None
 
     @property
     def round_nl(self) -> str:
@@ -121,7 +123,19 @@ class Match:
             ),
             "tijd_geschat": self.estimated_time,
             "sessie": self.session_name or None,
+            "gemiddelde_1": self.home_avg,
+            "gemiddelde_2": self.away_avg,
+            "competitie": "WK" if self.competition == "wk" else "Premier League",
         }
+
+
+def parse_avg(text: str) -> float | None:
+    """3-darts-gemiddelde als getal, of None als het er niet (goed) staat."""
+    try:
+        value = float(str(text).strip().replace(",", "."))
+    except ValueError:
+        return None
+    return value if 20 <= value <= 140 else None
 
 
 def parse_event(raw: dict) -> Match | None:
