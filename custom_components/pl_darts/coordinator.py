@@ -23,7 +23,7 @@ from .const import (
 )
 from .model import Match, Night, build_nights, compute_standings, target_season
 from .events import ResultTracker, current_match
-from .wk import Session, build_sessions, still_in, wk_period, wk_target_season
+from .wk import Session, build_sessions, recent_sessions, still_in, wk_period, wk_target_season
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,9 +90,22 @@ class WkData:
             (m for m in self.matches if m.status == "notstarted" and m.start > now), None
         )
 
+    def _use_previous(self) -> bool:
+        """Uitslagen van de vorige editie alleen tonen zolang de nieuwe nog niet begonnen is
+        (anders zag je tijdens het WK de finale van vorig jaar als 'laatste uitslag')."""
+        return not (self.start and dt_util.now().date() >= self.start)
+
     def last_match(self) -> Match | None:
-        done = [m for m in self.matches + self.previous_matches if m.status == "finished"]
+        pool = self.matches + (self.previous_matches if self._use_previous() else [])
+        done = [m for m in pool if m.status == "finished"]
         return max(done, key=lambda m: (m.start, m.id)) if done else None
+
+    def recent(self, count: int = 2) -> list[Session]:
+        """De laatste sessies met uitslagen, nieuwste eerst."""
+        found = recent_sessions(self.sessions, count)
+        if not found and self._use_previous():
+            found = recent_sessions(self.previous_sessions, count)
+        return found
 
     def current_match(self, now: datetime | None = None) -> Match | None:
         return current_match(self.sessions, now or dt_util.utcnow())

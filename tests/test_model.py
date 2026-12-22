@@ -320,3 +320,24 @@ def test_averages_2027_layout():
         ("Max Hopp", "Greg Ritchie", 97.73, 93.94),
         ("Luke Littler", "Christian Kist", 102.10, 91.75),
     ]
+
+
+def test_wk_pdcflag_opmaak():
+    """Editie 2026/27: spelers als {{PDCFlag|Naam|avg=..|b=1}} (dec 2026 omgezet op Wikipedia)."""
+    text = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2027_pdcflag.txt").read_text(encoding="utf-8")
+    ms = parse_wk_schedule(text, 2027)
+    assert [(m.home, m.away) for m in ms] == [
+        ("Joe Cullen", "Tommy Morris"),
+        ("Luke Littler", "Christian Kist"),
+        ("Kim Huybrechts", "Haruki Muramatsu"),
+        ("Ross Smith", "Rusty-Jake Rodriguez"),
+        ("Alan Soutar", "Alexander Merkx"),
+        ("Gian van Veen", "Gary Anderson"),
+    ]
+    assert ms[0].status == "finished" and ms[0].winner == "Joe Cullen"
+    assert (ms[0].home_avg, ms[0].away_avg) == (96.96, 91.54)
+    assert ms[2].winner == "Haruki Muramatsu" and ms[2].home_avg == 86.93
+    assert ms[3].away_avg == 90.57
+    assert ms[5].status == "notstarted" and ms[5].round_name == "Round 3"
+    recent = recent_sessions(build_sessions(2027, ms))
+    assert recent[0].matches[0].home == "Alan Soutar"

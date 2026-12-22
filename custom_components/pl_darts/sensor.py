@@ -18,7 +18,6 @@ from zoneinfo import ZoneInfo
 
 from .coordinator import DartsConfigEntry, DartsCoordinator, DartsData
 from .entity import DartsEntity
-from .wk import recent_sessions
 
 
 def _next_night_value(d: DartsData):
@@ -159,7 +158,7 @@ def _wk_last_result_attrs(d: DartsData) -> dict[str, Any]:
     if wk is None:
         return {}
     attrs = _match_attrs(wk.last_match())
-    sessions = recent_sessions(wk.sessions) or recent_sessions(wk.previous_sessions)
+    sessions = wk.recent()
     attrs["uitslagen"] = [
         {
             "sessie": s.name,

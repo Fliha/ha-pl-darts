@@ -71,8 +71,17 @@ def _year_for(month: int, season: int) -> int:
     return season - 1 if month >= 7 else season
 
 
+_PDCFLAG = re.compile(r"\{\{\s*PDCFlag\s*\|\s*([^|}]+)", re.I)
+_PDCFLAG_AVG = re.compile(r"\|\s*avg\s*=\s*([\d.,]+)", re.I)
+_PDCFLAG_WIN = re.compile(r"\|\s*b\s*=\s*1\b", re.I)
+
+
 def _clean_name(cell: str) -> str:
-    """Naam uit een cel als "'''[[Ryan Searle (darts player)|Ryan Searle]]''' 91.32"."""
+    """Naam uit een cel als "'''[[Ryan Searle (darts player)|Ryan Searle]]''' 91.32",
+    of (sinds de editie 2026/27) als "{{PDCFlag|Luke Littler|avg=102.10|b=1}}"."""
+    if flag := _PDCFLAG.search(cell):
+        name = flag.group(1).strip()
+        return "" if name.lower() in {"tbd", "tba", "?"} else name
     text = _CELL_ATTR.sub("", cell)
     text = text.replace("'''", "").replace("''", "")
     text = re.sub(r"\{\{[^{}]*\}\}", "", text)  # vlaggen e.d.
@@ -86,12 +95,37 @@ def _clean_name(cell: str) -> str:
 
 
 def _cell_avg(cell: str) -> float | None:
-    """Gemiddelde dat achter de spelersnaam staat (bijv. "Luke Littler 101.54")."""
+    """Gemiddelde achter de spelersnaam ("Luke Littler 101.54") of in de vlag ("avg=101.54")."""
+    if flag := _PDCFLAG_AVG.search(cell):
+        return parse_avg(flag.group(1))
     text = _CELL_ATTR.sub("", cell)
     text = re.sub(r"\{\{[^{}]*\}\}", "", text)
     text = re.sub(r"\[\[[^\]]*\]\]", "", text).replace("'", "").strip()
     m = re.search(r"(\d{2,3}(?:\.\d{1,2})?)\s*$", text)
     return parse_avg(m.group(1)) if m else None
+
+
+def _split_cells(row: str) -> list[str]:
+    """Cellen scheiden op "||", maar niet binnen een template ("{{PDCFlag|Naam||avg=..}}")."""
+    cells, depth, cur, i = [], 0, "", 0
+    while i < len(row):
+        if row.startswith("{{", i):
+            depth += 1
+            cur += "{{"
+            i += 2
+        elif row.startswith("}}", i) and depth:
+            depth -= 1
+            cur += "}}"
+            i += 2
+        elif row.startswith("||", i) and depth == 0:
+            cells.append(cur.strip())
+            cur = ""
+            i += 2
+        else:
+            cur += row[i]
+            i += 1
+    cells.append(cur.strip())
+    return cells
 
 
 def parse_wk_schedule(text: str, season: int) -> list[Match]:
@@ -126,7 +160,7 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
         row = _ROW.match(line.strip())
         if not row or session_start is None:
             continue
-        cells = [c.strip() for c in row.group(2).split("||")]
+        cells = _split_cells(row.group(2))
         if cells and (r := _ROUND.match(cells[0])):
             current_round = r.group(1).upper()
             cells = cells[1:]
@@ -147,7 +181,7 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
         status = "notstarted"
         if walkover:
             status = "finished"
-            winner = home if "'''" in cells[0] else away
+            winner = home if ("'''" in cells[0] or _PDCFLAG_WIN.search(cells[0])) else away
         elif hs is not None and as_ is not None and hs != as_:
             status = "finished"
             winner = home if hs > as_ else away
