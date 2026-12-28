@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 
 from .model import Match, parse_avg
 
-_TZ = ZoneInfo("Europe/London")
+WK_TZ = ZoneInfo("Europe/London")
+_TZ = WK_TZ
 WK_VENUE = "Alexandra Palace"
 WK_CITY = "Londen"
 WK_MATCH_SLOT = timedelta(minutes=65)  # geschatte duur per partij in een sessie

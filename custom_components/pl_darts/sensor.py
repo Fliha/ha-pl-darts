@@ -14,10 +14,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 from datetime import datetime, time
-from zoneinfo import ZoneInfo
 
 from .coordinator import DartsConfigEntry, DartsCoordinator, DartsData
 from .entity import DartsEntity
+from .wk import WK_TZ
 
 
 def _next_night_value(d: DartsData):
@@ -130,7 +130,7 @@ def _wk_next_session_value(d: DartsData):
     if wk.start and not wk.sessions and dt_util.now().date() <= wk.start:
         # Schema nog niet bekend: eerste avond begint traditioneel om 19:00 Britse tijd.
         return dt_util.as_utc(
-            datetime.combine(wk.start, time(19, 0), tzinfo=ZoneInfo("Europe/London"))
+            datetime.combine(wk.start, time(19, 0), tzinfo=WK_TZ)
         )
     return None
 
