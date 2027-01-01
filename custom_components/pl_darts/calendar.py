@@ -96,6 +96,8 @@ def _session_event(session: Session) -> CalendarEvent:
     ]
     if any(m.estimated_time for m in session.matches):
         lines.append("(alleen de eerste partij heeft een vaste begintijd)")
+    if session.open_rounds:
+        lines.append(f"{len(session.open_rounds)} partij(en): spelers nog niet bekend")
     rounds = ", ".join(session.rounds)
     return CalendarEvent(
         start=session.start,

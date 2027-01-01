@@ -156,6 +156,7 @@ def _wk_next_session_attrs(d: DartsData) -> dict[str, Any]:
         "rondes": s.rounds,
         "bezig": bezig.title if bezig and bezig in s.matches else None,
         "partijen": [m.as_dict() for m in s.matches],
+        "nog_onbekend": len(s.open_rounds),
     }
 
 

@@ -232,7 +232,7 @@ def test_wk_2027_opmaak():
     upcoming = ms[4]
     assert upcoming.status == "notstarted" and upcoming.home == "Kim Huybrechts"
     assert upcoming.session_name == "Avondsessie"
-    sessions = build_sessions(2027, ms)
+    sessions = [s for s in build_sessions(2027, ms) if s.matches]  # sessies met bekende spelers
     assert len(sessions) == 2
     assert sessions[1].rounds == [ms[4].round_nl]
     assert [m.home for m in sessions[1].matches] == ["Kim Huybrechts", "Rob Cross", "Ross Smith", "Michael Smith"]
@@ -359,3 +359,15 @@ def test_spoilervrij_verbergt_uitslag():
         set_spoilervrij(False)
     assert done.title == "Joe Cullen 3–1 Tommy Morris"
     assert done.as_dict()["winnaar"] == "Joe Cullen"
+
+
+def test_wk_sessie_met_onbekende_spelers():
+    """De sessie van bijv. de kwartfinales bestaat al voordat de spelers bekend zijn."""
+    text = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2027_pdcflag.txt").read_text(encoding="utf-8")
+    ms = parse_wk_schedule(text, 2027)
+    assert all(m.home and m.away for m in ms)
+    sessions = build_sessions(2027, ms)
+    last = sessions[-1]
+    assert last.start == datetime(2027, 1, 1, 19, 0, tzinfo=timezone.utc)
+    assert last.matches == [] and last.rounds == ["Kwartfinale"]
+    assert last.name == "Avondsessie"

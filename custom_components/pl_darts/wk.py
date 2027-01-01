@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from .const import ROUND_NL
 from .model import Match, parse_avg
 
 WK_TZ = ZoneInfo("Europe/London")
@@ -51,6 +52,8 @@ class Session:
     start: datetime
     name: str
     matches: list[Match] = field(default_factory=list)
+    # Partijen waarvan de spelers nog niet bekend zijn (ronde per partij, Nederlands).
+    open_rounds: list[str] = field(default_factory=list)
 
     @property
     def end(self) -> datetime:
@@ -62,9 +65,9 @@ class Session:
     @property
     def rounds(self) -> list[str]:
         seen: list[str] = []
-        for m in self.matches:
-            if m.round_nl not in seen:
-                seen.append(m.round_nl)
+        for r in [m.round_nl for m in self.matches] + self.open_rounds:
+            if r not in seen:
+                seen.append(r)
         return seen
 
 
@@ -129,6 +132,14 @@ def _split_cells(row: str) -> list[str]:
     return cells
 
 
+class WkMatches(list):
+    """Lijst met partijen, plus de geplande partijen waarvan de spelers nog niet bekend zijn
+    (attribuut `open_slots`: (sessiestart, sessienaam, ronde)). Zo verschijnt bijv. de sessie
+    van de halve finales al in de agenda voordat de kwartfinales gespeeld zijn."""
+
+    open_slots: list[tuple[datetime, str, str]]
+
+
 def parse_wk_schedule(text: str, season: int) -> list[Match]:
     """Alle partijen uit de sectie Schedule van een WK-pagina."""
     start = re.search(r"^==\s*Schedule\s*==\s*$", text, re.M)
@@ -137,7 +148,8 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
     end = re.search(r"^==[^=].*==\s*$", text[start.end():], re.M)
     body = text[start.end(): start.end() + end.start() if end else len(text)]
 
-    matches: list[Match] = []
+    matches = WkMatches()
+    matches.open_slots = []
     day: date | None = None
     session_start: datetime | None = None
     session_name = ""
@@ -169,6 +181,10 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
             continue
         home, score_cell, away = _clean_name(cells[0]), cells[1], _clean_name(cells[2])
         if not home or not away:
+            round_name = ROUND_NAMES.get(current_round, current_round)
+            matches.open_slots.append(
+                (session_start, session_name, ROUND_NL.get(round_name, round_name))
+            )
             continue
 
         hs = as_ = None
@@ -221,6 +237,10 @@ def build_sessions(season: int, matches: list[Match]) -> list[Session]:
         if key not in sessions:
             sessions[key] = Session(season, key, m.session_name or "Sessie")
         sessions[key].matches.append(m)
+    for start, name, round_nl in getattr(matches, "open_slots", []):
+        if start not in sessions:
+            sessions[start] = Session(season, start, name or "Sessie")
+        sessions[start].open_rounds.append(round_nl)
     return sorted(sessions.values(), key=lambda s: s.start)
 
 
