@@ -153,6 +153,7 @@ class PlDartsSchemaCard extends HTMLElement {
         .naam.tbd { font-style: italic; opacity: .55; }
         .set { font-variant-numeric: tabular-nums; min-width: 1.2em; text-align: right; }
         .leeg, .voet { color: var(--secondary-text-color); font-size: .85em; margin: 6px 4px; }
+        .voet a { color: inherit; }
         .kampioen { margin: 4px 4px 10px; font-weight: 700; }
       </style>
       <ha-card>
@@ -170,7 +171,7 @@ class PlDartsSchemaCard extends HTMLElement {
                 <div class="partijen">${k.partijen.map((p) => this._partij(p, verborgen, k.ronde === "Ronde 1")).join("")}</div>
               </div>`).join("")}
           </div>
-          <div class="voet">Rode rand = vandaag.${verborgen ? " Spoilervrij: uitslagen en wie er doorging zijn verborgen." : ""} Bron: Wikipedia (CC BY-SA) via PDC Darts.</div>
+          <div class="voet">Rode rand = vandaag.${verborgen ? " Spoilervrij: uitslagen en wie er doorging zijn verborgen." : ""} Bron: Wikipedia (CC BY-SA) via PDC Darts. Idee: <a href="https://github.com/lbogardi/darts-bracket-card" target="_blank" rel="noopener">lbogardi/darts-bracket-card</a>.</div>
         ` : `<div class="leeg">Het schema verschijnt zodra de loting van het WK bekend is.</div>`}
       </ha-card>`;
 

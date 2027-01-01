@@ -101,4 +101,6 @@ De tests draaien zonder Home Assistant.
 
 Gemaakt door Fliha, met hulp van Claude (AI). / *Made by Fliha, with help from Claude (AI).*
 
+De WK-schema-kaart en de spoilervrij-stand zijn geïnspireerd op [darts-bracket-card](https://github.com/lbogardi/darts-bracket-card) van [lbogardi](https://github.com/lbogardi). / *The bracket card and spoiler-free mode were inspired by lbogardi's darts-bracket-card.*
+
 *Niet verbonden aan de PDC, SofaScore of Wikipedia. / Not affiliated with the PDC, SofaScore or Wikipedia.*
