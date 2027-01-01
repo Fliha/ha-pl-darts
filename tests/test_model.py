@@ -371,3 +371,33 @@ def test_wk_sessie_met_onbekende_spelers():
     assert last.start == datetime(2027, 1, 1, 19, 0, tzinfo=timezone.utc)
     assert last.matches == [] and last.rounds == ["Kwartfinale"]
     assert last.name == "Avondsessie"
+
+
+def test_wk_schema_volgorde():
+    """Schema per ronde; volgorde afgeleid van de spelers in de ronde erna."""
+    from pl_darts.model import Match
+    from pl_darts.wk import WkMatches, wk_schema
+
+    def m(nr, rnd, a, b, hs=None, as_=None):
+        x = Match(id=3_000_000 + 2027 * 1000 + nr, season=2027,
+                  start=datetime(2026, 12, 11, 19, tzinfo=timezone.utc), home=a, away=b,
+                  home_score=hs, away_score=as_, status="finished" if hs is not None else "notstarted",
+                  round_name=rnd, best_of_legs=None, night_number=None,
+                  winner=(a if (hs or 0) > (as_ or 0) else b) if hs is not None else None)
+        return x
+
+    ms = WkMatches([
+        m(1, "Round 1", "A", "B", 3, 0), m(2, "Round 1", "C", "D", 0, 3),
+        m(3, "Round 1", "E", "F", 3, 1), m(4, "Round 1", "G", "H", 1, 3),
+        m(9, "Round 2", "H", "E", 4, 2),   # eerst gespeeld, maar hoort bij de onderste helft
+        m(10, "Round 2", "A", "D"),
+    ])
+    ms.open_slots = [(datetime(2027, 1, 3, 20, tzinfo=timezone.utc), "Avondsessie", "Finale", 127)]
+    rondes = wk_schema(ms)
+    assert [r["ronde"] for r in rondes] == ["Ronde 1", "Ronde 2", "Finale"]
+    r1 = [p["nr"] for p in rondes[0]["partijen"]]
+    r2 = [p["nr"] for p in rondes[1]["partijen"]]
+    assert r2 == [9, 10]                 # laatste ronde met spelers: op nummer
+    assert r1 == [4, 3, 1, 2]            # H (4) en E (3) eerst, dan A (1) en D (2)
+    assert rondes[2]["partijen"][0]["speler_1"] is None
+    assert rondes[0]["partijen"][2]["winnaar"] == "A" and rondes[0]["partijen"][2]["stand"] == "3–0"

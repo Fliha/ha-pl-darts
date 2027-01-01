@@ -44,6 +44,16 @@ De makkelijkste manier om daar iets mee te doen is de blueprint **"PDC Darts –
 
 Kijk je een partij later terug? Zet **`switch.pl_darts_spoilervrij`** aan. Dan verbergt de integratie overal de uitslagen: in de sensoren (`stand`, `winnaar` en gemiddelden worden leeg, `uitslag_verborgen: true`), in de agenda, in de stand van de Premier League en bij de wereldkampioen. Er gaan dan ook geen uitslag-meldingen uit; "partij begint" wel. Wie tegen wie speelt blijft gewoon zichtbaar. Zet hem uit en alles is weer te zien.
 
+### WK-schema-kaart
+
+De integratie levert zelf een dashboardkaart mee die het hele WK als schema laat zien, per ronde, met uitslagen en de partijen van vandaag in een rode rand. Je hoeft niets extra te installeren: voeg een kaart toe en kies **"PDC Darts – WK-schema"**, of handmatig:
+
+```yaml
+type: custom:pl-darts-schema-card
+```
+
+Tabbladen "Deel 1–4" tonen elk een kwart van het schema (ronde 1 t/m 4), "Finales" de kwartfinales tot en met de finale. Staat **Spoilervrij** aan, dan zie je geen uitslagen en ook niet wie er doorging (alleen ronde 1 en de partijen van vandaag). Het idee komt van [lbogardi/darts-bracket-card](https://github.com/lbogardi/darts-bracket-card).
+
 ## Installeren
 
 1. Klik op **Openen in HACS** hierboven (of HACS → ⋮ → **Custom repositories** → deze URL, categorie **Integration**)
@@ -74,6 +84,8 @@ Follow the **PDC Premier League Darts** and the **PDC World Darts Championship**
 **Notifications:** `event.pl_darts_uitslag` fires with event type `uitslag` (result) or `partij_begint` (match starts). Import the blueprint above and pick your favourite players.
 
 **Spoiler-free:** turn on `switch.pl_darts_spoilervrij` to hide all results, winners, averages, the league table and the champion (sensors, calendar and result notifications). Pairings stay visible.
+
+**Bracket card:** the integration ships its own card, no extra install: `type: custom:pl-darts-schema-card` (WK only, respects spoiler-free).
 
 **Data sources:** SofaScore's unofficial API when reachable, otherwise Wikipedia (CC BY-SA). Times after the first match of a session are estimates; results appear when Wikipedia is updated, usually within minutes.
 

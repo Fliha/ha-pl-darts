@@ -49,6 +49,9 @@
       },
       "wk_live_match": {
         "name": "Live match"
+      },
+      "wk_schema": {
+        "name": "Bracket"
       }
     },
     "event": {

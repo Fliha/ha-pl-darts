@@ -134,10 +134,10 @@ def _split_cells(row: str) -> list[str]:
 
 class WkMatches(list):
     """Lijst met partijen, plus de geplande partijen waarvan de spelers nog niet bekend zijn
-    (attribuut `open_slots`: (sessiestart, sessienaam, ronde)). Zo verschijnt bijv. de sessie
+    (attribuut `open_slots`: (sessiestart, sessienaam, ronde, wedstrijdnummer)). Zo verschijnt bijv. de sessie
     van de halve finales al in de agenda voordat de kwartfinales gespeeld zijn."""
 
-    open_slots: list[tuple[datetime, str, str]]
+    open_slots: list[tuple[datetime, str, str, int]]
 
 
 def parse_wk_schedule(text: str, season: int) -> list[Match]:
@@ -183,7 +183,7 @@ def parse_wk_schedule(text: str, season: int) -> list[Match]:
         if not home or not away:
             round_name = ROUND_NAMES.get(current_round, current_round)
             matches.open_slots.append(
-                (session_start, session_name, ROUND_NL.get(round_name, round_name))
+                (session_start, session_name, ROUND_NL.get(round_name, round_name), int(row.group(1)))
             )
             continue
 
@@ -237,7 +237,7 @@ def build_sessions(season: int, matches: list[Match]) -> list[Session]:
         if key not in sessions:
             sessions[key] = Session(season, key, m.session_name or "Sessie")
         sessions[key].matches.append(m)
-    for start, name, round_nl in getattr(matches, "open_slots", []):
+    for start, name, round_nl, _nr in getattr(matches, "open_slots", []):
         if start not in sessions:
             sessions[start] = Session(season, start, name or "Sessie")
         sessions[start].open_rounds.append(round_nl)
@@ -279,3 +279,71 @@ def still_in(matches: list[Match]) -> list[str]:
         if m.status == "finished" and m.winner:
             out.add(m.away if m.winner == m.home else m.home)
     return sorted(players - out)
+
+
+ROUND_ORDER = ["Round 1", "Round 2", "Round 3", "Round 4", "Quarterfinals", "Semifinals", "Final"]
+
+
+def wk_schema(matches: list[Match]) -> list[dict]:
+    """Het hele toernooi per ronde, in schema-volgorde (voor de schema-kaart).
+
+    Wikipedia nummert de partijen in speelvolgorde, niet in schema-volgorde. De volgorde
+    per ronde wordt daarom afgeleid van de spelers: vanaf de finale terug zoekt elke speler
+    de partij waarin hij de ronde ervoor speelde. Partijen zonder bekende spelers komen
+    achteraan in hun ronde, op wedstrijdnummer.
+    """
+    by_round: dict[str, list[dict]] = {r: [] for r in ROUND_ORDER}
+    for m in matches:
+        if m.round_name not in by_round:
+            continue
+        nr = m.id % 1000
+        by_round[m.round_name].append({
+            "nr": nr,
+            "speler_1": m.home,
+            "speler_2": m.away,
+            "start": m.start.isoformat(),
+            "stand": None if m.result_hidden else (m.score or None),
+            "winnaar": None if m.result_hidden else m.winner,
+            "status": m.status,
+        })
+    for start, _name, round_nl, nr in getattr(matches, "open_slots", []):
+        rname = next((r for r, nl in ROUND_NL.items() if nl == round_nl), None)
+        if rname in by_round:
+            by_round[rname].append({
+                "nr": nr, "speler_1": None, "speler_2": None, "start": start.isoformat(),
+                "stand": None, "winnaar": None, "status": "notstarted",
+            })
+    for r in by_round:
+        by_round[r].sort(key=lambda x: x["nr"])
+
+    # Schema-volgorde: vanaf de laatste ronde met bekende spelers terug naar ronde 1.
+    # Latere rondes (spelers nog onbekend) blijven op wedstrijdnummer.
+    known = [r for r in ROUND_ORDER if any(g["speler_1"] for g in by_round[r])]
+    last_known = ROUND_ORDER.index(known[-1]) if known else -1
+    ordered: dict[str, list[dict]] = {}
+    later: list[dict] = []
+    for i, r in reversed(list(enumerate(ROUND_ORDER))):
+        games = by_round[r]
+        if not games:
+            continue
+        if i >= last_known or not later:
+            ordered[r] = games
+        else:
+            seq: list[dict] = []
+            for g in later:
+                for player in (g["speler_1"], g["speler_2"]):
+                    hit = next(
+                        (x for x in games if player and player in (x["speler_1"], x["speler_2"]) and x not in seq),
+                        None,
+                    )
+                    if hit:
+                        seq.append(hit)
+            seq += [x for x in games if x not in seq]
+            ordered[r] = seq
+        if i <= last_known:
+            later = ordered[r]
+    return [
+        {"ronde": ROUND_NL.get(r, r), "partijen": ordered[r]}
+        for r in ROUND_ORDER
+        if r in ordered
+    ]

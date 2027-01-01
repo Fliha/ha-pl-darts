@@ -49,6 +49,9 @@
       },
       "wk_live_match": {
         "name": "Live partij"
+      },
+      "wk_schema": {
+        "name": "Schema"
       }
     },
     "event": {

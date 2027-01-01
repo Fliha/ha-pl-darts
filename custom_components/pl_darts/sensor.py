@@ -18,7 +18,7 @@ from datetime import datetime, time
 from .coordinator import DartsConfigEntry, DartsCoordinator, DartsData
 from .entity import DartsEntity
 from .model import spoilervrij
-from .wk import WK_TZ
+from .wk import WK_TZ, wk_schema
 
 
 def _next_night_value(d: DartsData):
@@ -199,11 +199,30 @@ def _pl_last_result_attrs(d: DartsData) -> dict[str, Any]:
     return attrs
 
 
+def _wk_schema_value(d: DartsData) -> str | None:
+    wk = d.wk
+    if wk is None:
+        return None
+    return f"{wk.season - 1}/{str(wk.season)[-2:]}"
+
+
+def _wk_schema_attrs(d: DartsData) -> dict[str, Any]:
+    wk = d.wk
+    if wk is None:
+        return {}
+    return {
+        "rondes": wk_schema(wk.matches),
+        "spoilervrij": spoilervrij(),
+        "kampioen": None if spoilervrij() else wk.champion(wk.matches),
+    }
+
+
 @dataclass(frozen=True, kw_only=True)
 class DartsSensorDescription(SensorEntityDescription):
     value_fn: Callable[[DartsData], Any]
     attrs_fn: Callable[[DartsData], dict[str, Any]]
     device: str = "pl"
+    unrecorded: bool = False
 
 
 SENSORS: tuple[DartsSensorDescription, ...] = (
@@ -276,6 +295,14 @@ SENSORS: tuple[DartsSensorDescription, ...] = (
         value_fn=lambda d: (m.title if d.wk and (m := d.wk.last_match()) else None),
         attrs_fn=_wk_last_result_attrs,
     ),
+    DartsSensorDescription(
+        key="wk_schema",
+        icon="mdi:tournament",
+        device="wk",
+        value_fn=_wk_schema_value,
+        attrs_fn=_wk_schema_attrs,
+        unrecorded=True,
+    ),
 )
 
 
@@ -283,7 +310,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: DartsConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(DartsSensor(coordinator, desc) for desc in SENSORS)
+    async_add_entities(
+        (DartsSchemaSensor if desc.unrecorded else DartsSensor)(coordinator, desc)
+        for desc in SENSORS
+    )
 
 
 class DartsSensor(DartsEntity, SensorEntity):
@@ -302,3 +332,9 @@ class DartsSensor(DartsEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return self.entity_description.attrs_fn(self.coordinator.data)
+
+
+class DartsSchemaSensor(DartsSensor):
+    """Het hele WK-schema (voor de schema-kaart); te groot voor de geschiedenis."""
+
+    _unrecorded_attributes = frozenset({"rondes", "kampioen", "spoilervrij"})

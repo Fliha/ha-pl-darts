@@ -5,10 +5,14 @@
     "@Fliha"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/Fliha/ha-pl-darts",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Fliha/ha-pl-darts/issues",
   "requirements": [],
-  "version": "0.5.1"
+  "version": "0.6.0"
 }
