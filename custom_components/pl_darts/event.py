@@ -7,7 +7,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .coordinator import DartsConfigEntry, DartsCoordinator
 from .entity import DartsEntity
-from .events import EVENT_TYPES
+from .events import EVENT_RESULT, EVENT_TYPES
+from .model import spoilervrij
 
 
 async def async_setup_entry(
@@ -36,6 +37,8 @@ class DartsResultEvent(DartsEntity, EventEntity):
             return
         self._handled = id(data)
         for event_type, match in data.new_events:
+            if event_type == EVENT_RESULT and spoilervrij():
+                continue  # spoilervrij: geen melding van de uitslag
             payload = match.as_dict()
             payload["titel"] = match.title
             self._trigger_event(event_type, payload)

@@ -341,3 +341,21 @@ def test_wk_pdcflag_opmaak():
     assert ms[5].status == "notstarted" and ms[5].round_name == "Round 3"
     recent = recent_sessions(build_sessions(2027, ms))
     assert recent[0].matches[0].home == "Alan Soutar"
+
+
+def test_spoilervrij_verbergt_uitslag():
+    from pl_darts.model import set_spoilervrij
+    text = (Path(__file__).parent / "fixtures" / "wikipedia_wk_2027_pdcflag.txt").read_text(encoding="utf-8")
+    ms = parse_wk_schedule(text, 2027)
+    done, todo = ms[0], ms[5]
+    try:
+        set_spoilervrij(True)
+        assert done.title == "Joe Cullen – Tommy Morris"
+        d = done.as_dict()
+        assert d["stand"] is None and d["winnaar"] is None and d["gemiddelde_1"] is None
+        assert d["uitslag_verborgen"] is True and d["speler_1"] == "Joe Cullen"
+        assert todo.as_dict()["uitslag_verborgen"] is False
+    finally:
+        set_spoilervrij(False)
+    assert done.title == "Joe Cullen 3–1 Tommy Morris"
+    assert done.as_dict()["winnaar"] == "Joe Cullen"

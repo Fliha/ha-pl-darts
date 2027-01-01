@@ -18,6 +18,20 @@ from .const import (
     SCHEDULES,
 )
 
+# Spoilervrij (schakelaar switch.pl_darts_spoilervrij): uitslagen, winnaars en
+# gemiddelden worden overal verborgen. Eén instantie per Home Assistant, dus een
+# modulevariabele volstaat.
+_SPOILERVRIJ = False
+
+
+def set_spoilervrij(on: bool) -> None:
+    global _SPOILERVRIJ
+    _SPOILERVRIJ = bool(on)
+
+
+def spoilervrij() -> bool:
+    return _SPOILERVRIJ
+
 _NIGHT_RE = re.compile(r"night\s*(\d+)", re.IGNORECASE)
 _TZ = ZoneInfo(NIGHT_TZ)
 
@@ -99,7 +113,14 @@ class Match:
         return f"{self.home_score}–{self.away_score}"
 
     @property
+    def result_hidden(self) -> bool:
+        """Uitslag verbergen (spoilervrij) voor gespeelde of lopende partijen."""
+        return _SPOILERVRIJ and (self.status in ("finished", "inprogress") or self.walkover)
+
+    @property
     def title(self) -> str:
+        if self.result_hidden:
+            return f"{self.home} – {self.away}"
         if self.walkover:
             return f"{self.home} – {self.away} (walkover, {self.winner} door)"
         if self.status in ("finished", "inprogress") and self.score:
@@ -108,14 +129,15 @@ class Match:
 
     def as_dict(self) -> dict:
         night = self.night
+        hidden = self.result_hidden
         return {
             "speler_1": self.home,
             "speler_2": self.away,
             "start": self.start.isoformat(),
             "ronde": self.round_nl,
-            "stand": self.score,
+            "stand": None if hidden else self.score,
             "status": self.status,
-            "winnaar": self.winner,
+            "winnaar": None if hidden else self.winner,
             "avond": night.title if night else None,
             "stad": night.city if night else ("Londen" if self.competition == "wk" else None),
             "zaal": night.venue if night else (
@@ -123,9 +145,10 @@ class Match:
             ),
             "tijd_geschat": self.estimated_time,
             "sessie": self.session_name or None,
-            "gemiddelde_1": self.home_avg,
-            "gemiddelde_2": self.away_avg,
+            "gemiddelde_1": None if hidden else self.home_avg,
+            "gemiddelde_2": None if hidden else self.away_avg,
             "competitie": "WK" if self.competition == "wk" else "Premier League",
+            "uitslag_verborgen": hidden,
         }
 
 

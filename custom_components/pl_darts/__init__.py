@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import DartsConfigEntry, DartsCoordinator
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.EVENT, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.EVENT, Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DartsConfigEntry) -> bool:

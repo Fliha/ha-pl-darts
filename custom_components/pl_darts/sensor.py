@@ -17,6 +17,7 @@ from datetime import datetime, time
 
 from .coordinator import DartsConfigEntry, DartsCoordinator, DartsData
 from .entity import DartsEntity
+from .model import spoilervrij
 from .wk import WK_TZ
 
 
@@ -64,6 +65,8 @@ def _last_value(d: DartsData) -> str | None:
 
 
 def _leader_value(d: DartsData) -> str | None:
+    if spoilervrij():
+        return "Verborgen (spoilervrij)" if d.standings else None
     return d.standings[0]["naam"] if d.standings else None
 
 
@@ -73,7 +76,8 @@ def _standings_attrs(d: DartsData) -> dict[str, Any]:
         "bron_fout": d.source_error,
         "seizoen": d.standings_season,
         "voorlopig": d.standings_season == d.season,
-        "stand": d.standings,
+        "stand": [] if spoilervrij() else d.standings,
+        "spoilervrij": spoilervrij(),
     }
 
 
@@ -85,6 +89,8 @@ def _wk_status(d: DartsData) -> str | None:
         return None
     today = dt_util.now().date()
     champ = wk.champion(wk.matches)
+    if champ and spoilervrij():
+        return "Finale gespeeld"
     if champ:
         return f"Wereldkampioen: {champ}"
     if wk.is_active(today):
@@ -113,8 +119,9 @@ def _wk_status_attrs(d: DartsData) -> dict[str, Any]:
         "programma_bekend": bool(wk.matches),
         "partijen_gespeeld": len(played),
         "partijen_totaal": len(wk.matches),
-        "nog_in_toernooi": wk.remaining() if played else [],
-        "kampioen": wk.champion(wk.matches),
+        "nog_in_toernooi": wk.remaining() if played and not spoilervrij() else [],
+        "kampioen": None if spoilervrij() else wk.champion(wk.matches),
+        "spoilervrij": spoilervrij(),
         "vorige_kampioen": wk.champion(wk.previous_matches),
         "bron_fout": wk.error,
     }

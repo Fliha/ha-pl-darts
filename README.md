@@ -40,6 +40,10 @@ De makkelijkste manier om daar iets mee te doen is de blueprint **"PDC Darts –
 
 [![Blueprint importeren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FFliha%2Fha-pl-darts%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffliha%2Fpdc_darts_melding.yaml)
 
+### Spoilervrij (voor allebei)
+
+Kijk je een partij later terug? Zet **`switch.pl_darts_spoilervrij`** aan. Dan verbergt de integratie overal de uitslagen: in de sensoren (`stand`, `winnaar` en gemiddelden worden leeg, `uitslag_verborgen: true`), in de agenda, in de stand van de Premier League en bij de wereldkampioen. Er gaan dan ook geen uitslag-meldingen uit; "partij begint" wel. Wie tegen wie speelt blijft gewoon zichtbaar. Zet hem uit en alles is weer te zien.
+
 ## Installeren
 
 1. Klik op **Openen in HACS** hierboven (of HACS → ⋮ → **Custom repositories** → deze URL, categorie **Integration**)
@@ -68,6 +72,8 @@ Follow the **PDC Premier League Darts** and the **PDC World Darts Championship**
 **Install:** add this repository to HACS as a custom repository (category *Integration*), download, restart, then add the **PDC Darts** integration. No configuration needed.
 
 **Notifications:** `event.pl_darts_uitslag` fires with event type `uitslag` (result) or `partij_begint` (match starts). Import the blueprint above and pick your favourite players.
+
+**Spoiler-free:** turn on `switch.pl_darts_spoilervrij` to hide all results, winners, averages, the league table and the champion (sensors, calendar and result notifications). Pairings stay visible.
 
 **Data sources:** SofaScore's unofficial API when reachable, otherwise Wikipedia (CC BY-SA). Times after the first match of a session are estimates; results appear when Wikipedia is updated, usually within minutes.
 

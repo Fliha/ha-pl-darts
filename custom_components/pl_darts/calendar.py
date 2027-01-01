@@ -45,9 +45,9 @@ def _match_event(match: Match) -> CalendarEvent:
     desc = [match.round_nl]
     if night:
         desc.append(f"{night.title}, {night.location}")
-    if match.winner:
+    if match.winner and not match.result_hidden:
         desc.append(f"Winnaar: {match.winner}")
-    if match.home_avg and match.away_avg:
+    if match.home_avg and match.away_avg and not match.result_hidden:
         desc.append(f"Gemiddelde: {match.home_avg:.2f} – {match.away_avg:.2f}")
     return CalendarEvent(
         start=match.start,
@@ -109,9 +109,9 @@ def _session_event(session: Session) -> CalendarEvent:
 
 def _wk_match_event(match: Match) -> CalendarEvent:
     desc = [match.round_nl, match.session_name]
-    if match.winner:
+    if match.winner and not match.result_hidden:
         desc.append(f"Winnaar: {match.winner}")
-    if match.home_avg and match.away_avg:
+    if match.home_avg and match.away_avg and not match.result_hidden:
         desc.append(f"Gemiddelde: {match.home_avg:.2f} – {match.away_avg:.2f}")
     return CalendarEvent(
         start=match.start,
